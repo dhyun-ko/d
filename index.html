@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>항타기 조립 작업 보고</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0d1117;
+    --surface:  #161b22;
+    --card:     #1c2330;
+    --border:   #2a3441;
+    --amber:    #f59e0b;
+    --amber-dim:#b45309;
+    --green:    #10b981;
+    --blue:     #38bdf8;
+    --muted:    #6b7fa3;
+    --text:     #e2eaf4;
+    --subtext:  #8b9dc3;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ─────────────────────────── */
+  header {
+    position: relative;
+    padding: 52px 48px 44px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 70% 120% at 10% 50%, rgba(245,158,11,.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .header-left { position: relative; }
+  .eyebrow {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: clamp(28px, 4vw, 44px);
+    font-weight: 900;
+    letter-spacing: -.02em;
+    line-height: 1.1;
+    color: #fff;
+  }
+  h1 em {
+    font-style: normal;
+    color: var(--amber);
+  }
+  .header-meta {
+    margin-top: 16px;
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .meta-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--subtext);
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .meta-chip .dot { width: 6px; height: 6px; border-radius: 50%; }
+  .dot-green { background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.4; } }
+
+  /* advance badge */
+  .advance-badge {
+    position: relative;
+    background: linear-gradient(135deg, rgba(16,185,129,.15), rgba(16,185,129,.05));
+    border: 1px solid rgba(16,185,129,.35);
+    border-radius: 12px;
+    padding: 20px 28px;
+    text-align: center;
+    min-width: 180px;
+    flex-shrink: 0;
+  }
+  .advance-badge .num {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 52px;
+    font-weight: 700;
+    color: var(--green);
+    line-height: 1;
+  }
+  .advance-badge .label { font-size: 12px; color: var(--subtext); margin-top: 4px; }
+  .advance-badge .sub { font-size: 11px; color: var(--green); margin-top: 2px; font-weight: 700; }
+
+  /* ── MAIN GRID ───────────────────────── */
+  main {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 0;
+    min-height: calc(100vh - 160px);
+  }
+
+  /* ── LEFT: DIAGRAM ───────────────────── */
+  .diagram-panel {
+    border-right: 1px solid var(--border);
+    padding: 36px 28px;
+    position: sticky;
+    top: 0;
+    height: fit-content;
+  }
+  .section-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+
+  /* Pile driver SVG diagram */
+  .diagram-wrap {
+    position: relative;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    margin-bottom: 28px;
+  }
+
+  /* ── PARTS LEGEND ─────────────────────── */
+  .parts-list { display: flex; flex-direction: column; gap: 7px; }
+  .part-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    cursor: default;
+    transition: background .15s, border-color .15s;
+  }
+  .part-item:hover { background: rgba(255,255,255,.04); border-color: var(--border); }
+  .part-dot {
+    width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0;
+  }
+  .part-name { font-size: 12px; font-weight: 700; color: var(--text); }
+  .part-desc { font-size: 10.5px; color: var(--subtext); line-height: 1.4; }
+
+  /* ── RIGHT: TIMELINE ─────────────────── */
+  .timeline-panel { padding: 36px 40px; }
+
+  /* progress summary */
+  .progress-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .progress-bar-wrap { flex: 1; min-width: 200px; }
+  .progress-bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--subtext);
+    margin-bottom: 6px;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .progress-bar-track {
+    height: 6px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber-dim), var(--amber));
+    border-radius: 99px;
+    width: 0;
+    transition: width 1s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* milestone chips */
+  .milestone-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 32px;
+  }
+  .m-chip {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 99px;
+    border: 1px solid;
+    font-weight: 500;
+  }
+  .m-chip.done  { color: var(--green); border-color: rgba(16,185,129,.35); background: rgba(16,185,129,.08); }
+  .m-chip.today { color: var(--amber); border-color: rgba(245,158,11,.4);  background: rgba(245,158,11,.1); }
+  .m-chip.plan  { color: var(--muted); border-color: var(--border); background: transparent; }
+
+  /* timeline */
+  .tl-section { margin-bottom: 32px; }
+  .tl-date-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .tl-date {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .tl-date.is-today { color: var(--amber); }
+  .tl-date-line { flex: 1; height: 1px; background: var(--border); }
+  .tl-badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 500;
+  }
+  .tl-badge.today-tag { background: rgba(245,158,11,.15); color: var(--amber); border: 1px solid rgba(245,158,11,.3); }
+  .tl-badge.target-tag { background: rgba(56,189,248,.12); color: var(--blue); border: 1px solid rgba(56,189,248,.3); }
+
+  .tl-tasks { display: flex; flex-direction: column; gap: 5px; padding-left: 12px; }
+
+  .tl-task {
+    display: grid;
+    grid-template-columns: 44px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    transition: border-color .15s;
+    position: relative;
+  }
+  .tl-task.is-done   { border-color: rgba(16,185,129,.2); }
+  .tl-task.is-today  { border-color: rgba(245,158,11,.35); background: rgba(245,158,11,.04); }
+  .tl-task.is-plan   { opacity: .65; }
+  .tl-task.is-target { border-color: rgba(56,189,248,.4); background: rgba(56,189,248,.04); }
+  .tl-task.is-spare  { border-style: dashed; opacity: .5; }
+
+  .shift-tag {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    text-align: center;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: .04em;
+  }
+  .shift-jo   { background: rgba(56,189,248,.12); color: var(--blue); }
+  .shift-ju   { background: rgba(245,158,11,.12); color: var(--amber); }
+  .shift-yeon { background: rgba(139,130,200,.15); color: #a78bfa; }
+  .shift-none { background: var(--border); color: var(--muted); }
+
+  .task-text { font-size: 12.5px; color: var(--text); }
+  .task-text strong { font-weight: 700; color: #fff; }
+
+  .status-icon { font-size: 13px; width: 20px; text-align: center; }
+
+  /* ── FOOTER ──────────────────────────── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 20px 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'Space Grotesk', sans-serif;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .footer-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--green);
+    font-weight: 500;
+  }
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ──────────────────────────────────────────── -->
+<header>
+  <div class="header-left">
+    <div class="eyebrow">Pile Driver Assembly · Progress Report</div>
+    <h1>항타기 조립<br><em>작업 보고</em></h1>
+    <div class="header-meta">
+      <div class="meta-chip">
+        <span class="dot dot-green"></span>
+        2025년 6월 10일 (화) 기준
+      </div>
+      <div class="meta-chip">
+        <span class="dot" style="background:var(--amber)"></span>
+        안전관리계획서 승인 완료
+      </div>
+      <div class="meta-chip">
+        <span class="dot" style="background:var(--blue)"></span>
+        파일 착수 목표: 6월 15일
+      </div>
+    </div>
+  </div>
+  <div class="advance-badge">
+    <div class="num">+1</div>
+    <div class="label">일정 선행</div>
+    <div class="sub">항타기 기립 완료</div>
+  </div>
+</header>
+
+<!-- ── MAIN ────────────────────────────────────────────── -->
+<main>
+
+  <!-- LEFT: DIAGRAM -->
+  <aside class="diagram-panel">
+    <div class="section-label">항타기 구조 도식도</div>
+
+    <!-- SVG Diagram -->
+    <div class="diagram-wrap">
+      <svg width="200" height="310" viewBox="0 0 200 310" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Ground -->
+        <rect x="10" y="262" width="180" height="8" rx="2" fill="#2a3441"/>
+        <rect x="10" y="268" width="180" height="6" rx="1" fill="#1c2330"/>
+
+        <!-- Crawler tracks -->
+        <rect x="18" y="238" width="164" height="26" rx="13" fill="#2a3441" stroke="#3d4f63" stroke-width="1.5"/>
+        <!-- Crawler wheels -->
+        <circle cx="40" cy="251" r="9" fill="#3d4f63" stroke="#4a6080" stroke-width="1"/>
+        <circle cx="70" cy="251" r="9" fill="#3d4f63" stroke="#4a6080" stroke-width="1"/>
+        <circle cx="100" cy="251" r="9" fill="#3d4f63" stroke="#4a6080" stroke-width="1"/>
+        <circle cx="130" cy="251" r="9" fill="#3d4f63" stroke="#4a6080" stroke-width="1"/>
+        <circle cx="160" cy="251" r="9" fill="#3d4f63" stroke="#4a6080" stroke-width="1"/>
+
+        <!-- Upper body (선회체) -->
+        <rect x="22" y="194" width="156" height="46" rx="6" fill="#1e3a5f" stroke="#2a5a9a" stroke-width="1.5"/>
+        <!-- Cabin -->
+        <rect x="30" y="168" width="68" height="32" rx="4" fill="#1e3a5f" stroke="#2a5a9a" stroke-width="1.5"/>
+        <!-- Cabin window -->
+        <rect x="38" y="174" width="52" height="18" rx="2" fill="#0d2a45" stroke="#38bdf8" stroke-width="1" opacity=".7"/>
+
+        <!-- Counterweight -->
+        <rect x="126" y="180" width="46" height="16" rx="3" fill="#2a3441" stroke="#3d4f63" stroke-width="1"/>
+
+        <!-- LEADER (리더) - vertical mast -->
+        <rect x="96" y="12" width="16" height="182" rx="3" fill="#b45309" stroke="#f59e0b" stroke-width="1.5"/>
+        <!-- Leader cross braces -->
+        <line x1="96" y1="30"  x2="112" y2="30"  stroke="#f59e0b" stroke-width="2.5"/>
+        <line x1="96" y1="55"  x2="112" y2="55"  stroke="#f59e0b" stroke-width="2.5"/>
+        <line x1="96" y1="80"  x2="112" y2="80"  stroke="#f59e0b" stroke-width="2.5"/>
+        <line x1="96" y1="105" x2="112" y2="105" stroke="#f59e0b" stroke-width="2.5"/>
+        <line x1="96" y1="130" x2="112" y2="130" stroke="#f59e0b" stroke-width="2.5"/>
+        <line x1="96" y1="155" x2="112" y2="155" stroke="#f59e0b" stroke-width="2.5"/>
+
+        <!-- TOP SHEAVE (탑 시브) -->
+        <ellipse cx="104" cy="12" rx="14" ry="8" fill="#374151" stroke="#6b7fa3" stroke-width="1.5"/>
+        <circle cx="104" cy="12" r="4" fill="#1c2330" stroke="#6b7fa3" stroke-width="1"/>
+
+        <!-- BACKSTAY lines (백스테이) -->
+        <line x1="100" y1="22" x2="48"  y2="194" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="108" y1="22" x2="155" y2="194" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+
+        <!-- Wire (와이어) -->
+        <line x1="104" y1="18" x2="104" y2="68" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+        <!-- HAMMER (해머) -->
+        <rect x="88" y="62" width="32" height="42" rx="3" fill="#991b1b" stroke="#ef4444" stroke-width="1.5"/>
+        <rect x="93" y="68" width="22" height="10" rx="1" fill="#7f1d1d" opacity=".8"/>
+        <rect x="93" y="82" width="22" height="10" rx="1" fill="#7f1d1d" opacity=".8"/>
+        <text x="104" y="87" text-anchor="middle" font-family="'Space Grotesk'" font-size="7" fill="#fca5a5" font-weight="600">HAMMER</text>
+
+        <!-- AUGER upper (상부 오거) -->
+        <rect x="100" y="108" width="8" height="40" rx="2" fill="#065f46" stroke="#10b981" stroke-width="1.5"/>
+        <!-- Auger flights upper -->
+        <ellipse cx="104" cy="112" rx="12" ry="3.5" fill="#047857" stroke="#10b981" stroke-width="1" opacity=".9"/>
+        <ellipse cx="104" cy="120" rx="12" ry="3.5" fill="#047857" stroke="#10b981" stroke-width="1" opacity=".9"/>
+        <ellipse cx="104" cy="128" rx="12" ry="3.5" fill="#047857" stroke="#10b981" stroke-width="1" opacity=".9"/>
+        <ellipse cx="104" cy="136" rx="12" ry="3.5" fill="#047857" stroke="#10b981" stroke-width="1" opacity=".9"/>
+
+        <!-- AUGER lower (하부 오거) -->
+        <rect x="100" y="148" width="8" height="30" rx="2" fill="#065f46" stroke="#10b981" stroke-width="1.5"/>
+        <ellipse cx="104" cy="152" rx="11" ry="3" fill="#047857" stroke="#10b981" stroke-width="1" opacity=".8"/>
+        <ellipse cx="104" cy="160" rx="11" ry="3" fill="#047857" stroke="#10b981" stroke-width="1" opacity=".8"/>
+        <ellipse cx="104" cy="168" rx="11" ry="3" fill="#047857" stroke="#10b981" stroke-width="1" opacity=".8"/>
+
+        <!-- CASING (케이싱) -->
+        <rect x="95" y="178" width="18" height="84" rx="2" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5 3"/>
+
+        <!-- SCREW into ground -->
+        <rect x="101" y="178" width="6" height="90" rx="1" fill="#374151"/>
+        <ellipse cx="104" cy="184" rx="9" ry="2.5" fill="#4b5563" stroke="#6b7fa3" stroke-width=".8" opacity=".7"/>
+        <ellipse cx="104" cy="192" rx="9" ry="2.5" fill="#4b5563" stroke="#6b7fa3" stroke-width=".8" opacity=".7"/>
+        <ellipse cx="104" cy="200" rx="9" ry="2.5" fill="#4b5563" stroke="#6b7fa3" stroke-width=".8" opacity=".7"/>
+        <ellipse cx="104" cy="208" rx="9" ry="2.5" fill="#4b5563" stroke="#6b7fa3" stroke-width=".8" opacity=".7"/>
+        <ellipse cx="104" cy="216" rx="9" ry="2.5" fill="#4b5563" stroke="#6b7fa3" stroke-width=".8" opacity=".7"/>
+        <ellipse cx="104" cy="224" rx="9" ry="2.5" fill="#4b5563" stroke="#6b7fa3" stroke-width=".8" opacity=".7"/>
+
+        <!-- Service hole indicator -->
+        <rect x="94" y="258" width="20" height="4" rx="1" fill="#6b7fa3" opacity=".5"/>
+
+        <!-- Callout arrows + labels -->
+        <!-- Top Sheave -->
+        <line x1="118" y1="12" x2="148" y2="12" stroke="#6b7fa3" stroke-width=".8" opacity=".6"/>
+        <text x="150" y="15" font-family="'Noto Sans KR'" font-size="8" fill="#8b9dc3">탑 시브</text>
+
+        <!-- Hammer -->
+        <line x1="120" y1="83" x2="142" y2="83" stroke="#6b7fa3" stroke-width=".8" opacity=".6"/>
+        <text x="144" y="86" font-family="'Noto Sans KR'" font-size="8" fill="#8b9dc3">해머</text>
+
+        <!-- Leader -->
+        <line x1="82"  y1="60" x2="60"  y2="60" stroke="#6b7fa3" stroke-width=".8" opacity=".6"/>
+        <text x="10"  y="63" font-family="'Noto Sans KR'" font-size="8" fill="#8b9dc3">리더</text>
+
+        <!-- Backstay -->
+        <line x1="66" y1="100" x2="60" y2="100" stroke="#6b7fa3" stroke-width=".8" opacity=".6"/>
+        <text x="4"  y="103" font-family="'Noto Sans KR'" font-size="8" fill="#8b9dc3">백스테이</text>
+
+        <!-- Auger -->
+        <line x1="116" y1="125" x2="140" y2="125" stroke="#6b7fa3" stroke-width=".8" opacity=".6"/>
+        <text x="142" y="128" font-family="'Noto Sans KR'" font-size="8" fill="#8b9dc3">오거</text>
+
+        <!-- Casing -->
+        <line x1="82" y1="210" x2="62" y2="210" stroke="#6b7fa3" stroke-width=".8" opacity=".6"/>
+        <text x="12" y="213" font-family="'Noto Sans KR'" font-size="8" fill="#8b9dc3">케이싱</text>
+
+        <!-- Screw -->
+        <line x1="113" y1="240" x2="140" y2="240" stroke="#6b7fa3" stroke-width=".8" opacity=".6"/>
+        <text x="142" y="243" font-family="'Noto Sans KR'" font-size="8" fill="#8b9dc3">스크류</text>
+
+        <!-- Crawler -->
+        <line x1="40" y1="265" x2="28" y2="283" stroke="#6b7fa3" stroke-width=".8" opacity=".6"/>
+        <text x="4" y="298" font-family="'Noto Sans KR'" font-size="8" fill="#8b9dc3">무한궤도</text>
+
+      </svg>
+    </div>
+
+    <!-- Parts list -->
+    <div class="parts-list">
+      <div class="part-item">
+        <div class="part-dot" style="background:#f59e0b"></div>
+        <div>
+          <div class="part-name">리더 (Leader)</div>
+          <div class="part-desc">오거·해머 상하 이동 안내 수직 마스트</div>
+        </div>
+      </div>
+      <div class="part-item">
+        <div class="part-dot" style="background:#38bdf8"></div>
+        <div>
+          <div class="part-name">백스테이 (Backstay)</div>
+          <div class="part-desc">리더 지지·고정, 전도 방지 경사 지지대</div>
+        </div>
+      </div>
+      <div class="part-item">
+        <div class="part-dot" style="background:#ef4444"></div>
+        <div>
+          <div class="part-name">해머 (Hammer)</div>
+          <div class="part-desc">파일 타격 장치 (유압·디젤식)</div>
+        </div>
+      </div>
+      <div class="part-item">
+        <div class="part-dot" style="background:#10b981"></div>
+        <div>
+          <div class="part-name">오거 (Auger) — 상·하부</div>
+          <div class="part-desc">회전력으로 지반 천공하는 굴착 장치</div>
+        </div>
+      </div>
+      <div class="part-item">
+        <div class="part-dot" style="background:#6b7fa3"></div>
+        <div>
+          <div class="part-name">스크류 / 케이싱</div>
+          <div class="part-desc">토사 배출·공벽 붕괴 방지 강관</div>
+        </div>
+      </div>
+      <div class="part-item">
+        <div class="part-dot" style="background:#374151"></div>
+        <div>
+          <div class="part-name">탑 시브 / 와이어</div>
+          <div class="part-desc">리더 최상단 도르래 및 승강 강선</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- RIGHT: TIMELINE -->
+  <section class="timeline-panel">
+    <div class="section-label">작업 공정 타임라인</div>
+
+    <!-- Progress bar -->
+    <div class="progress-header">
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-label">
+          <span>조립 진행률</span>
+          <span id="pct-label">64%</span>
+        </div>
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="pbar" style="width:64%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Milestone chips -->
+    <div class="milestone-row">
+      <div class="m-chip done">✓ 안전관리계획서 승인</div>
+      <div class="m-chip done">✓ 리더 조립</div>
+      <div class="m-chip done">✓ 백스테이 조립</div>
+      <div class="m-chip done">✓ 와이어 설치</div>
+      <div class="m-chip today">◎ 항타기 기립 완료 +1일 선행</div>
+      <div class="m-chip plan">◷ 오거·해머 장착</div>
+      <div class="m-chip plan">◷ 완성검사</div>
+      <div class="m-chip plan">◷ 파일 착수</div>
+    </div>
+
+    <!-- Timeline rows -->
+
+    <!-- 6/5 -->
+    <div class="tl-section">
+      <div class="tl-date-row">
+        <div class="tl-date">6월 5일 (목)</div>
+        <div class="tl-date-line"></div>
+      </div>
+      <div class="tl-tasks">
+        <div class="tl-task is-done">
+          <span class="shift-tag shift-ju">주간</span>
+          <span class="task-text">안전관리계획서 승인 후 <strong>항타기 리더 조립 착수</strong></span>
+          <span class="status-icon">✅</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6/6 -->
+    <div class="tl-section">
+      <div class="tl-date-row">
+        <div class="tl-date">6월 6일 (금)</div>
+        <div class="tl-date-line"></div>
+      </div>
+      <div class="tl-tasks">
+        <div class="tl-task is-done">
+          <span class="shift-tag shift-ju">주간</span>
+          <span class="task-text"><strong>항타기 리더 조립</strong></span>
+          <span class="status-icon">✅</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6/7 -->
+    <div class="tl-section">
+      <div class="tl-date-row">
+        <div class="tl-date">6월 7일 (토)</div>
+        <div class="tl-date-line"></div>
+      </div>
+      <div class="tl-tasks">
+        <div class="tl-task is-spare">
+          <span class="shift-tag shift-none">—</span>
+          <span class="task-text" style="color:var(--muted)">예비일</span>
+          <span class="status-icon">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6/8 -->
+    <div class="tl-section">
+      <div class="tl-date-row">
+        <div class="tl-date">6월 8일 (일)</div>
+        <div class="tl-date-line"></div>
+      </div>
+      <div class="tl-tasks">
+        <div class="tl-task is-done">
+          <span class="shift-tag shift-jo">조출</span>
+          <span class="task-text"><strong>항타기 백스테이 조립</strong></span>
+          <span class="status-icon">✅</span>
+        </div>
+        <div class="tl-task is-done">
+          <span class="shift-tag shift-ju">주간</span>
+          <span class="task-text">항타기 백스테이 조립</span>
+          <span class="status-icon">✅</span>
+        </div>
+        <div class="tl-task is-done">
+          <span class="shift-tag shift-yeon">연장</span>
+          <span class="task-text"><strong>항타기 와이어 설치</strong></span>
+          <span class="status-icon">✅</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6/9 -->
+    <div class="tl-section">
+      <div class="tl-date-row">
+        <div class="tl-date">6월 9일 (월)</div>
+        <div class="tl-date-line"></div>
+      </div>
+      <div class="tl-tasks">
+        <div class="tl-task is-done">
+          <span class="shift-tag shift-jo">조출</span>
+          <span class="task-text">항타기 와이어 설치</span>
+          <span class="status-icon">✅</span>
+        </div>
+        <div class="tl-task is-done">
+          <span class="shift-tag shift-ju">주간</span>
+          <span class="task-text"><strong>기립 전 점검</strong></span>
+          <span class="status-icon">✅</span>
+        </div>
+        <div class="tl-task is-done">
+          <span class="shift-tag shift-yeon">연장</span>
+          <span class="task-text">지적사항 조치</span>
+          <span class="status-icon">✅</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6/10 TODAY -->
+    <div class="tl-section">
+      <div class="tl-date-row">
+        <div class="tl-date is-today">6월 10일 (화)</div>
+        <div class="tl-date-line"></div>
+        <div class="tl-badge today-tag">오늘 · 1일 선행</div>
+      </div>
+      <div class="tl-tasks">
+        <div class="tl-task is-today">
+          <span class="shift-tag shift-jo">조출</span>
+          <span class="task-text">항타기 기립 준비</span>
+          <span class="status-icon">✅</span>
+        </div>
+        <div class="tl-task is-today">
+          <span class="shift-tag shift-ju">주간</span>
+          <span class="task-text"><strong>항타기 기립 ★ 완료 (계획 대비 1일 선행)</strong></span>
+          <span class="status-icon">✅</span>
+        </div>
+        <div class="tl-task is-today">
+          <span class="shift-tag shift-yeon">연장</span>
+          <span class="task-text">전선 / 호스 항타기 설치</span>
+          <span class="status-icon">✅</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6/11 -->
+    <div class="tl-section">
+      <div class="tl-date-row">
+        <div class="tl-date">6월 11일 (수)</div>
+        <div class="tl-date-line"></div>
+      </div>
+      <div class="tl-tasks">
+        <div class="tl-task is-plan">
+          <span class="shift-tag shift-jo">조출</span>
+          <span class="task-text">상부 오거 장착</span>
+          <span class="status-icon">○</span>
+        </div>
+        <div class="tl-task is-plan">
+          <span class="shift-tag shift-ju">주간</span>
+          <span class="task-text">하부 오거 장착</span>
+          <span class="status-icon">○</span>
+        </div>
+        <div class="tl-task is-plan">
+          <span class="shift-tag shift-yeon">연장</span>
+          <span class="task-text"><strong>해머 장착</strong></span>
+          <span class="status-icon">○</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6/12 -->
+    <div class="tl-section">
+      <div class="tl-date-row">
+        <div class="tl-date">6월 12일 (목)</div>
+        <div class="tl-date-line"></div>
+      </div>
+      <div class="tl-tasks">
+        <div class="tl-task is-plan">
+          <span class="shift-tag shift-jo">조출</span>
+          <span class="task-text"><strong>완성검사</strong></span>
+          <span class="status-icon">○</span>
+        </div>
+        <div class="tl-task is-plan">
+          <span class="shift-tag shift-ju">주간</span>
+          <span class="task-text">지적사항 조치 / 안전 보조장치 부착물 설치</span>
+          <span class="status-icon">○</span>
+        </div>
+        <div class="tl-task is-plan">
+          <span class="shift-tag shift-yeon">연장</span>
+          <span class="task-text">스크류 설치</span>
+          <span class="status-icon">○</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6/13 -->
+    <div class="tl-section">
+      <div class="tl-date-row">
+        <div class="tl-date">6월 13일 (금)</div>
+        <div class="tl-date-line"></div>
+      </div>
+      <div class="tl-tasks">
+        <div class="tl-task is-plan">
+          <span class="shift-tag shift-jo">조출</span>
+          <span class="task-text">분진망 설치</span>
+          <span class="status-icon">○</span>
+        </div>
+        <div class="tl-task is-plan">
+          <span class="shift-tag shift-ju">주간</span>
+          <span class="task-text">분진망 설치 / <strong>케이싱 설치</strong></span>
+          <span class="status-icon">○</span>
+        </div>
+        <div class="tl-task is-plan">
+          <span class="shift-tag shift-yeon">연장</span>
+          <span class="task-text">서비스홀 설치</span>
+          <span class="status-icon">○</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6/14 -->
+    <div class="tl-section">
+      <div class="tl-date-row">
+        <div class="tl-date">6월 14일 (토)</div>
+        <div class="tl-date-line"></div>
+      </div>
+      <div class="tl-tasks">
+        <div class="tl-task is-spare">
+          <span class="shift-tag shift-none">—</span>
+          <span class="task-text" style="color:var(--muted)">예비일</span>
+          <span class="status-icon">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6/15 TARGET -->
+    <div class="tl-section">
+      <div class="tl-date-row">
+        <div class="tl-date" style="color:var(--blue)">6월 15일 (일)</div>
+        <div class="tl-date-line"></div>
+        <div class="tl-badge target-tag">최종 목표</div>
+      </div>
+      <div class="tl-tasks">
+        <div class="tl-task is-target">
+          <span class="shift-tag shift-ju">주간</span>
+          <span class="task-text" style="color:var(--blue)"><strong>파일 착수 🏁</strong></span>
+          <span class="status-icon">◷</span>
+        </div>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<!-- ── FOOTER ──────────────────────────────────────────── -->
+<footer>
+  <div class="footer-status">
+    <span style="width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;box-shadow:0 0 6px var(--green)"></span>
+    항타기 기립 완료 — 계획 대비 1일 선행
+  </div>
+  <div>기초공사팀 · 안전관리계획서 승인 완료 · 2025.06.10</div>
+</footer>
+
+<script>
+  // Animate progress bar on load
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.getElementById('pbar').style.width = '64%';
+    }, 200);
+  });
+</script>
+</body>
+</html>
