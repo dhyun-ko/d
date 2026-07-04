@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>P5 FAB2 파일공사 통합 실적 관리</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Chart.js 라이브러리 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+        body { font-family: 'Inter', 'Noto Sans KR', sans-serif; }
+        ::-webkit-scrollbar { height: 6px; width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .premium-table th, .premium-table td { border: 1px solid #e2e8f0; padding: 12px 14px; text-align: center; }
+        .premium-table th { background-color: #f8fafc; font-weight: 600; color: #334155; }
+        .highlight-today { background-color: #fffbeb !important; border-left: 2px solid #f59e0b !important; border-right: 2px solid #f59e0b !important; font-weight: 700; }
+        .highlight-today-head { background-color: #fef3c7 !important; color: #b45309 !important; font-weight: 700; }
+    </style>
+</head>
+<body class="bg-[#f6f8fa] text-slate-900 antialiased min-h-screen pb-12">
+
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-amber-500 p-1.5 rounded-lg text-slate-900 flex items-center justify-center">
+                    <svg class="w-7 h-7" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M16 56H48" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M24 56V12L40 24V56" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+                        <path d="M40 24H24" stroke="currentColor" stroke-width="2"/>
+                        <path d="M32 18V56" stroke="currentColor" stroke-width="4" stroke-dasharray="2 2"/>
+                        <rect x="29" y="28" width="6" height="14" rx="1" fill="currentColor"/>
+                        <path d="M20 56L24 44" stroke="currentColor" stroke-width="2"/>
+                        <path d="M44 56L40 44" stroke="currentColor" stroke-width="2"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-md font-bold tracking-tight">P5 FAB2 파일공사 통합 실적 관리</h1>
+                </div>
+            </div>
+            
+            <div class="flex items-center bg-slate-800 rounded-xl border border-slate-700/70 p-1 shadow-inner relative">
+                <button onclick="changeDate(-1)" class="text-slate-400 hover:text-amber-400 hover:bg-slate-700/50 w-9 h-9 flex items-center justify-center rounded-lg transition-all cursor-pointer text-lg font-bold select-none" title="이전날">&lt;</button>
+                
+                <div class="flex items-center space-x-3 px-4 min-w-48 justify-center">
+                    <span id="current-date-display" class="text-sm font-semibold tracking-wide text-amber-400 font-sans select-none">-</span>
+                    <button onclick="document.getElementById('hidden-datepicker').showPicker()" class="text-slate-400 hover:text-white transition-colors cursor-pointer p-1 rounded-md hover:bg-slate-700/50 focus:outline-none" title="달력으로 날짜 선택">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" height="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                    </button>
+                    <input type="date" id="hidden-datepicker" class="absolute opacity-0 pointer-events-none w-0 h-0" onchange="selectCalendarDate(this.value)">
+                </div>
+                
+                <button onclick="changeDate(1)" class="text-slate-400 hover:text-amber-400 hover:bg-slate-700/50 w-9 h-9 flex items-center justify-center rounded-lg transition-all cursor-pointer text-lg font-bold select-none" title="다음날">&gt;</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 mt-8 space-y-8">
+
+        <!-- 📸 [구조 변경] 현장 전경 사진을 최상단에 크고 시원하게 배치 -->
+        <section class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-base font-bold text-slate-800 flex items-center space-x-1.5">
+                    <span>📷 P5 FAB2 현장 가동 전경</span>
+                </h2>
+                <span class="text-xs text-slate-400 font-medium font-sans">※ 마우스 휠이나 모바일 터치로 원본 크기 조절이 가능합니다.</span>
+            </div>
+            <!-- h-96에서 h-[480px]로 높이를 크게 확장하여 디테일이 잘 보이도록 수정 -->
+            <div class="w-full h-[450px] bg-slate-100 rounded-xl overflow-hidden border border-slate-200 relative">
+                <!-- ⚠️ 성공하셨던 사진 주소 형태(절대경로 또는 Base64)가 있다면 src="FAB2GRID.jpg" 자리에 대신 넣어주세요 -->
+                <img src="FAB2GRID.jpg" alt="FAB2 파일공사 현장 사진" class="w-full h-full object-contain bg-slate-900/90 mx-auto">
+            </div>
+            <p class="text-xs font-semibold text-slate-600 mt-3 text-center bg-slate-50 py-2 rounded-xl border border-slate-200/60 font-sans">
+                P5 FAB2 파일공사 구역 전경 및 장비 배치 현황
+            </p>
+        </section>
+
+        <!-- SECTION 1: 상단 요약 대시보드 (수치판을 다시 조화롭게 3분할로 롤백) -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- 1. 실적 현황 (왼쪽 2칸 차지) -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between lg:col-span-2">
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800">실적 현황</h2>
+                    </div>
+                </div>
+                
+                <div class="my-auto py-4">
+                    <div class="flex justify-between items-end mb-2">
+                        <span id="total-progress-percentage" class="text-5xl font-black tracking-tight text-slate-950 font-mono">0.00<span class="text-2xl font-bold text-slate-400">%</span></span>
+                        <span class="text-sm text-slate-500 font-medium">총 공정 목표량 대비 전체 실적 달성률</span>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-4 overflow-hidden p-[2px] border border-slate-200">
+                        <div id="total-progress-bar" class="bg-linear-to-r from-amber-500 to-orange-600 h-full rounded-full transition-all duration-700 ease-out shadow-[0_0_12px_rgba(245,158,11,0.4)]" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 border-t border-slate-100 pt-4 mt-2">
+                    <div>
+                        <p class="text-xs font-medium text-slate-400 mb-0.5">총 계획 물량</p>
+                        <p id="metric-total" class="text-lg font-bold text-slate-800 font-mono">-</p>
+                    </div>
+                    <div class="border-l border-slate-100 pl-4 flex flex-col justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-400 mb-0.5">전일 누적 실적 물량</p>
+                            <div class="flex items-baseline space-x-2">
+                                <span id="metric-completed" class="text-xl font-bold text-emerald-600 font-mono">-</span>
+                                <span id="metric-current-ratio" class="text-xs font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded" title="전일 누적 계획 대비 전일 누적 실적 비율">-</span>
+                            </div>
+                        </div>
+                        <p id="metric-current-plan" class="text-[11px] text-slate-400 mt-1 font-mono">전일 누적 계획 물량: -</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 가동 요약 서머리 (우측 1칸 차지) -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 mb-4">가동 요약 서머리</h2>
+                </div>
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-100">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                            <span class="text-sm font-medium text-slate-600">선택일 계획 수립 장비</span>
+                        </div>
+                        <span id="active-equip-count" class="font-bold font-mono text-slate-800">0대</span>
+                    </div>
+                    <div class="flex flex-col bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-1">
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+                                <span class="text-sm font-medium text-slate-600">전일 계획 대비 실적 달성률</span>
+                            </div>
+                            <span id="prev-attainment-rate" class="font-bold font-mono text-blue-600">0.0%</span>
+                        </div>
+                        <div class="text-[10px] text-slate-400 text-right font-mono" id="prev-attainment-label">(연산 기준일: -)</div>
+                    </div>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-4 leading-relaxed bg-slate-50/50 p-2.5 rounded-lg border border-slate-100/70">
+                    💡 차트는 가독성을 위해 착수 후 30일간의 영역을 확대하여 보여줍니다.
+                </div>
+            </div>
+
+        </section>
+
+        <!-- SECTION 2: 파일공사 종합 실적 추이 그래프 -->
+        <section class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div class="mb-4">
+                <h3 class="text-lg font-bold text-slate-800">파일공사 초기 30일 실적 추이 트렌드</h3>
+                <p class="text-xs text-slate-400 mt-0.5">공정 초기 한 달간의 변화를 집중적으로 나타내며, 누적 라인차트의 두께를 강화하여 트렌드 인식도를 대폭 향상했습니다.</p>
+            </div>
+            <div class="relative w-full h-[380px]">
+                <canvas id="integratedTrendChart"></canvas>
+            </div>
+        </section>
+
+        <!-- SECTION 3: 기준일 중심 10일간 주요 공정 통계 -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm border-collapse premium-table" id="summary-table">
+                    <!-- 스크립트 삽입 -->
+                </table>
+            </div>
+        </section>
+
+        <!-- SECTION 4: 호기별 가동 현황판 -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm border-collapse premium-table" id="equipment-table">
+                    <thead>
+                        <tr>
+                            <th class="w-1/5 text-left pl-6" rowspan="2">장비명 (호기 구분)</th>
+                            <th class="w-1/12" rowspan="2">단위</th>
+                            <th class="bg-blue-50/50 text-blue-900 font-semibold border-b border-blue-200" colspan="2">당일 기준 지표 <span id="curr-day-label" class="text-[11px] text-blue-500 font-normal block mt-0.5"></span></th>
+                            <th class="bg-slate-100 text-slate-900 font-semibold border-b border-slate-300" colspan="2">누적 기준 지표 <span id="curr-cum-label" class="text-[11px] text-slate-500 font-normal block mt-0.5"></span></th>
+                        </tr>
+                        <tr>
+                            <th class="bg-blue-50/30 text-blue-800 text-xs py-2">당일 계획</th>
+                            <th class="bg-emerald-50/30 text-emerald-800 text-xs py-2">당일 실적</th>
+                            <th class="bg-slate-50 text-slate-700 text-xs py-2">누적 계획</th>
+                            <th class="bg-rose-50/50 text-rose-800 text-xs py-2">누적 실적</th>
+                        </tr>
+                    </thead>
+                    <tbody id="equipment-tbody" class="divide-y divide-slate-100 text-slate-700">
+                        <!-- 스크립트 삽입 -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ==========================================================================
+        // [DATA CORE] 원본 데이터 공간 (실제 복사한 데이터를 탭구분하여 여기에 길게 넣어주세요)
+        // ==========================================================================
+        const rawExcelData = `호기	구분	단위	착수 일정	완료 일정	기간	2026-06-13	2026-06-14	2026-06-15	2026-06-16
+선일1호기	일일 계획	EA	2026-06-15	2026-10-07	115 일			 3.00 	 3.00 
+선일1호기	누적 계획	EA				 - 	 - 	 3.00 	 6.00 
+선일1호기	일일 실적	EA	2026-06-15	2026-07-01	 17 			 - 	 - 
+선일1호기	누적 실적	EA				 - 	 - 	 - 	 - `;
+
+        let state = {
+            currentDate: new Date(), 
+            dayKorean: ['일', '월', '화', '수', '목', '금', '토']
+        };
+
+        let globalTrendChart = null;
+
+        function cleanString(str) {
+            if (!str) return '';
+            return str.toString().replace(/[\u00A0\u1680\u180E\u2000-\u200B\u2028\u2029\u202F\u205F\u3000\uFEFF\s]/g, '').trim();
+        }
+
+        function formatDateString(date) {
+            const yyyy = date.getFullYear();
+            const mm = String(date.getMonth() + 1).padStart(2, '0');
+            const dd = String(date.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function modifyDays(date, amount) {
+            const target = new Date(date);
+            target.setDate(target.getDate() + amount);
+            return target;
+        }
+
+        function changeDate(amount) {
+            state.currentDate = modifyDays(state.currentDate, amount);
+            renderDashboard();
+        }
+
+        function selectCalendarDate(dateValue) {
+            if (!dateValue) return;
+            state.currentDate = new Date(dateValue);
+            renderDashboard();
+        }
+
+        function cleanNumericValue(val) {
+            if (!val) return 0;
+            let clean = val.toString().replace(/,/g, '');
+            clean = clean.replace(/[\u00A0\u1680\u180E\u2000-\u200B\u2028\u2029\u202F\u205F\u3000\uFEFF\s]/g, '');
+            if (clean === '' || clean === '-' || clean === ' ') return 0;
+            let num = parseFloat(clean);
+            return isNaN(num) ? 0 : num;
+        }
+
+        function checkType(recordType, keyword) {
+            return cleanString(recordType).includes(keyword);
+        }
+
+        function renderDashboard() {
+            const currentStr = formatDateString(state.currentDate);
+            const prevDateObj = modifyDays(state.currentDate, -1);
+            const prevStr = formatDateString(prevDateObj);
+
+            document.getElementById('current-date-display').innerText = `${state.currentDate.getFullYear()}년 ${String(state.currentDate.getMonth() + 1).padStart(2, '0')}월 ${String(state.currentDate.getDate()).padStart(2, '0')}일 (${state.dayKorean[state.currentDate.getDay()]})`;
+            document.getElementById('hidden-datepicker').value = currentStr;
+
+            document.getElementById('curr-day-label').innerText = `(${state.currentDate.getMonth() + 1}/${state.currentDate.getDate()})`;
+            document.getElementById('curr-cum-label').innerText = `(~${state.currentDate.getMonth() + 1}/${state.currentDate.getDate()})`;
+            document.getElementById('prev-attainment-label').innerText = `(연산 기준일: ${prevStr})`;
+
+            const rows = rawExcelData.trim().split('\n').map(r => r.split('\t'));
+            if (rows.length < 2) return;
+
+            const fileHeader = rows[0].map(h => cleanString(h));
+
+            const allExcelDates = [];
+            for (let col = 6; col < fileHeader.length; col++) {
+                if (fileHeader[col] && fileHeader[col].match(/^\d{4}-\d{2}-\d{2}$/)) {
+                    allExcelDates.push(fileHeader[col]);
+                }
+            }
+            allExcelDates.sort();
+
+            const chartDates = [];
+            if(allExcelDates.length > 0) {
+                const startDateObj = new Date(allExcelDates[0]);
+                for(let i=0; i<30; i++) {
+                    chartDates.push(formatDateString(modifyDays(startDateObj, i)));
+                }
+            }
+
+            const finalPlanMap = {};
+            let activeEquipmentsCount = 0;
+            let totalPrevPlanSum = 0;
+            let totalPrevActualSum = 0;
+            const equipmentMap = {};
+
+            const chartDataTimeline = {};
+            chartDates.forEach(d => {
+                chartDataTimeline[d] = { planDay: 0, actDay: 0, planCum: 0, actCum: 0 };
+            });
+
+            const timelineDates = [];
+            const timelineDayNames = [];
+            for (let offset = -5; offset <= 4; offset++) {
+                const stepDate = modifyDays(state.currentDate, offset);
+                timelineDates.push(formatDateString(stepDate));
+                timelineDayNames.push(state.dayKorean[stepDate.getDay()]);
+            }
+            const matrixSummary = {};
+            timelineDates.forEach(d => {
+                matrixSummary[d] = { planDay: 0, planCum: 0, actDay: 0, actCum: 0 };
+            });
+
+            const dailyActualDatabase = {};
+            const dailyPlanDatabase = {};
+            allExcelDates.forEach(d => { 
+                dailyActualDatabase[d] = 0; 
+                dailyPlanDatabase[d] = 0; 
+            });
+
+            for (let idx = 1; idx < rows.length; idx++) {
+                const currentLine = rows[idx];
+                if (currentLine.length < 6) continue;
+
+                const nameOfEquipment = currentLine[0]?.trim(); 
+                const recordType = currentLine[1]?.trim();     
+                const rawUnit = currentLine[2]?.trim();        
+
+                if (!nameOfEquipment || !recordType) continue;
+
+                if (!equipmentMap[nameOfEquipment]) {
+                    equipmentMap[nameOfEquipment] = { 
+                        unit: rawUnit || '-', 
+                        todayPlan: 0, todayActual: 0,
+                        cumPlan: 0, cumActual: 0 
+                    };
+                }
+                if (!finalPlanMap[nameOfEquipment]) finalPlanMap[nameOfEquipment] = 0;
+
+                for (let col = 6; col < currentLine.length; col++) {
+                    const columnDateKey = fileHeader[col];
+                    if (!columnDateKey) continue;
+
+                    const cellRawValue = currentLine[col];
+                    const currentCellVal = cleanNumericValue(cellRawValue);
+
+                    if (checkType(recordType, '일일계획')) {
+                        dailyPlanDatabase[columnDateKey] = (dailyPlanDatabase[columnDateKey] || 0) + currentCellVal;
+                    }
+                    if (checkType(recordType, '일일실적')) {
+                        dailyActualDatabase[columnDateKey] = (dailyActualDatabase[columnDateKey] || 0) + currentCellVal;
+                    }
+
+                    if (checkType(recordType, '누적계획') || checkType(recordType, '누계계획')) {
+                        if (currentCellVal > finalPlanMap[nameOfEquipment]) finalPlanMap[nameOfEquipment] = currentCellVal;
+                    }
+
+                    if (columnDateKey === prevStr) {
+                        if (checkType(recordType, '일일계획')) totalPrevPlanSum += currentCellVal;
+                        if (checkType(recordType, '일일실적')) totalPrevActualSum += currentCellVal;
+                    }
+
+                    if (columnDateKey === currentStr) {
+                        if (checkType(recordType, '일일계획')) {
+                            equipmentMap[nameOfEquipment].todayPlan = currentCellVal;
+                            if (currentCellVal > 0) activeEquipmentsCount++;
+                        }
+                        if (checkType(recordType, '일일실적')) {
+                            equipmentMap[nameOfEquipment].todayActual = currentCellVal;
+                        }
+                    }
+
+                    if (columnDateKey === currentStr) {
+                        if (checkType(recordType, '누적계획') || checkType(recordType, '누계계획')) {
+                            equipmentMap[nameOfEquipment].cumPlan = currentCellVal;
+                        }
+                        if (checkType(recordType, '누적실적') || checkType(recordType, '누계실적')) {
+                            equipmentMap[nameOfEquipment].cumActual = currentCellVal;
+                        }
+                    }
+
+                    if (chartDataTimeline[columnDateKey]) {
+                        if (checkType(recordType, '일일계획')) chartDataTimeline[columnDateKey].planDay += currentCellVal;
+                        else if (checkType(recordType, '일일실적')) chartDataTimeline[columnDateKey].actDay += currentCellVal;
+                        else if (checkType(recordType, '누적계획') || checkType(recordType, '누계계획')) chartDataTimeline[columnDateKey].planCum += currentCellVal;
+                    }
+
+                    if (matrixSummary[columnDateKey]) {
+                        if (checkType(recordType, '일일계획')) matrixSummary[columnDateKey].planDay += currentCellVal;
+                        else if (checkType(recordType, '누적계획') || checkType(recordType, '누계계획')) matrixSummary[columnDateKey].planCum += currentCellVal;
+                        else if (checkType(recordType, '일일실적')) matrixSummary[columnDateKey].actDay += currentCellVal;
+                    }
+                }
+            }
+
+            let runningTotalPlan = 0;
+            let runningTotalActual = 0;
+            const sortedTimelineDates = Object.keys(dailyActualDatabase).sort();
+            
+            const cumulativePlanMapByDate = {};
+            const cumulativeActualMapByDate = {};
+            
+            sortedTimelineDates.forEach(d => {
+                runningTotalPlan += dailyPlanDatabase[d];
+                runningTotalActual += dailyActualDatabase[d];
+                
+                cumulativePlanMapByDate[d] = runningTotalPlan;
+                cumulativeActualMapByDate[d] = runningTotalActual;
+            });
+
+            for (const eqKey of Object.keys(equipmentMap)) {
+                let eqPlanSum = 0;
+                let eqActSum = 0;
+                
+                for (let idx = 1; idx < rows.length; idx++) {
+                    const currentLine = rows[idx];
+                    if (currentLine[0]?.trim() !== eqKey) continue;
+                    const recordType = currentLine[1]?.trim();
+                    
+                    for (let col = 6; col < currentLine.length; col++) {
+                        const columnDateKey = fileHeader[col];
+                        if (!columnDateKey || columnDateKey > currentStr) continue;
+                        
+                        const currentCellVal = cleanNumericValue(currentLine[col]);
+                        if (checkType(recordType, '일일계획')) eqPlanSum += currentCellVal;
+                        if (checkType(recordType, '일일실적')) eqActSum += currentCellVal;
+                    }
+                }
+                if (equipmentMap[eqKey].cumPlan === 0) equipmentMap[eqKey].cumPlan = eqPlanSum;
+                if (equipmentMap[eqKey].cumActual === 0) equipmentMap[eqKey].cumActual = eqActSum;
+            }
+
+            let totalMasterPlan = Object.values(finalPlanMap).reduce((a, b) => a + b, 0);
+            if(totalMasterPlan === 0) totalMasterPlan = 21086; 
+
+            let prevCumulativePlan = cumulativePlanMapByDate[prevStr] || 0;
+            let prevCumulativeActual = cumulativeActualMapByDate[prevStr] || 0;
+            if (prevCumulativePlan === 0 && prevStr > sortedTimelineDates[sortedTimelineDates.length - 1]) {
+                prevCumulativePlan = runningTotalPlan;
+                prevCumulativeActual = runningTotalActual;
+            }
+
+            const mainProgressPercent = totalMasterPlan > 0 ? ((runningTotalActual / totalMasterPlan) * 100).toFixed(2) : "0.00";
+            document.getElementById('total-progress-percentage').innerHTML = `${mainProgressPercent}<span class="text-xl font-bold text-slate-400 ml-0.5">%</span>`;
+            document.getElementById('total-progress-bar').style.width = `${Math.min(parseFloat(mainProgressPercent), 100)}%`;
+            
+            document.getElementById('metric-total').innerText = `${totalMasterPlan.toLocaleString()} EA`;
+
+            const prevSectionRate = prevCumulativePlan > 0 ? ((prevCumulativeActual / prevCumulativePlan) * 100).toFixed(1) : "0.0";
+            document.getElementById('metric-completed').innerText = `${prevCumulativeActual.toLocaleString()} EA`;
+            document.getElementById('metric-current-ratio').innerText = `전일 누적 대비: ${prevSectionRate}%`;
+            document.getElementById('metric-current-plan').innerText = `전일 누적 계획 물량: ${prevCumulativePlan.toLocaleString()} EA`;
+
+            document.getElementById('active-equip-count').innerText = `${activeEquipmentsCount}대`;
+            const attainmentRate = totalPrevPlanSum > 0 ? (totalPrevActualSum / totalPrevPlanSum) * 100 : 0;
+            document.getElementById('prev-attainment-rate').innerText = `${attainmentRate.toFixed(2)}%`;
+
+            const tbodyContainer = document.getElementById('equipment-tbody');
+            let tbodyTemplate = '';
+            for (const [eqKey, eqMeta] of Object.entries(equipmentMap)) {
+                tbodyTemplate += `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="font-bold text-slate-800 text-left pl-6 flex items-center space-x-2 py-4">
+                            <span class="inline-block w-2 h-2 rounded-full ${eqMeta.todayPlan > 0 ? 'bg-emerald-500':'bg-slate-300'}"></span>
+                            <span>${eqKey}</span>
+                        </td>
+                        <td class="text-slate-500 font-medium">${eqMeta.unit}</td>
+                        <td class="text-blue-600 font-semibold font-mono bg-blue-50/10">${eqMeta.todayPlan.toLocaleString()}</td>
+                        <td class="text-emerald-600 font-semibold font-mono bg-emerald-50/10">${eqMeta.todayActual.toLocaleString()}</td>
+                        <td class="text-slate-600 font-medium font-mono bg-slate-50/50">${eqMeta.cumPlan.toLocaleString()}</td>
+                        <td class="text-rose-600 font-bold font-mono bg-rose-50/10">${eqMeta.cumActual.toLocaleString()}</td>
+                    </tr>
+                `;
+            }
+            tbodyContainer.innerHTML = tbodyTemplate;
+
+            const summaryTableContainer = document.getElementById('summary-table');
+            let timelineTemplate = `<thead><tr><th class="w-36 bg-slate-100/80 text-slate-700 font-bold">공정 지표</th>`;
+            timelineDates.forEach((date, i) => {
+                const todayStyleMarker = date === currentStr ? 'class="highlight-today-head"' : '';
+                timelineTemplate += `<th ${todayStyleMarker}>${date.substring(5)}<span class="text-xs font-normal opacity-80 block mt-0.5">(${timelineDayNames[i]})</span></th>`;
+            });
+            timelineTemplate += `</tr></thead><tbody class="divide-y divide-slate-100">`;
+
+            const rowsSchema = [
+                { title: '누계 계획', key: 'planCum', cls: 'text-slate-700 font-mono font-medium' },
+                { title: '누계 실적', key: 'actCum', cls: 'text-blue-600 font-mono font-bold' },
+                { title: '일일 계획', key: 'planDay', cls: 'text-slate-400 font-mono font-normal' },
+                { title: '일일 실적', key: 'actDay', cls: 'text-emerald-600 font-mono font-bold' }
+            ];
+
+            rowsSchema.forEach(rowInfo => {
+                timelineTemplate += `<tr><td class="font-semibold bg-slate-50/50 text-slate-600 text-left pl-4 font-sans text-xs">${rowInfo.title}</td>`;
+                timelineDates.forEach(date => {
+                    const todayStyleMarker = date === currentStr ? 'highlight-today' : '';
+                    
+                    let finalVal = 0;
+                    if (rowInfo.key === 'planCum') {
+                        finalVal = cumulativePlanMapByDate[date] || 0;
+                        if (finalVal === 0 && date > sortedTimelineDates[sortedTimelineDates.length - 1]) finalVal = runningTotalPlan;
+                    } else if (rowInfo.key === 'actCum') {
+                        finalVal = cumulativeActualMapByDate[date] || 0;
+                        if (finalVal === 0 && date > sortedTimelineDates[sortedTimelineDates.length - 1]) finalVal = runningTotalActual;
+                    } else {
+                        finalVal = matrixSummary[date] ? matrixSummary[date][rowInfo.key] : 0;
+                    }
+                    
+                    let parsedVal = finalVal > 0 ? finalVal.toLocaleString() : '0';
+                    timelineTemplate += `<td class="${todayStyleMarker} ${rowInfo.cls}">${parsedVal}</td>`;
+                });
+                timelineTemplate += `</tr>`;
+            });
+            timelineTemplate += `</tbody>`;
+            summaryTableContainer.innerHTML = timelineTemplate;
+
+            const labels = chartDates;
+            const dataPlanDay = [];
+            const dataActDay = [];
+            const dataPlanCum = [];
+            const dataActCum = [];
+
+            labels.forEach(d => {
+                dataPlanDay.push(chartDataTimeline[d].planDay);
+                dataActDay.push(chartDataTimeline[d].actDay);
+                
+                let cPlan = cumulativePlanMapByDate[d] || 0;
+                if(cPlan === 0 && d > sortedTimelineDates[sortedTimelineDates.length - 1]) cPlan = runningTotalPlan;
+                dataPlanCum.push(cPlan);
+                
+                let cAct = cumulativeActualMapByDate[d] || 0;
+                if(cAct === 0 && d > sortedTimelineDates[sortedTimelineDates.length - 1]) cAct = runningTotalActual;
+                dataActCum.push(cAct);
+            });
+
+            if (globalTrendChart) {
+                globalTrendChart.destroy();
+            }
+
+            const todayVerticalLinePlugin = {
+                id: 'todayVerticalLine',
+                afterDraw: (chart) => {
+                    const activeIndex = chart.data.labels.indexOf(currentStr.substring(5));
+                    if (activeIndex !== -1) {
+                        const ctx = chart.ctx;
+                        const xValue = chart.scales.x.getPixelForValue(currentStr.substring(5));
+                        const topY = chart.scales['y-daily'].top;
+                        const bottomY = chart.scales['y-daily'].bottom;
+
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.setLineDash([4, 4]); 
+                        ctx.lineWidth = 2;
+                        ctx.strokeStyle = '#ef4444'; 
+                        ctx.moveTo(xValue, topY);
+                        ctx.lineTo(xValue, bottomY);
+                        ctx.stroke();
+
+                        ctx.fillStyle = '#ef4444';
+                        ctx.font = 'bold 11px font-sans, "Noto Sans KR"';
+                        ctx.fillText('현시점', xValue + 6, topY + 14);
+                        ctx.restore();
+                    }
+                }
+            };
+
+            const ctx = document.getElementById('integratedTrendChart').getContext('2d');
+            globalTrendChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels.map(d => d.substring(5)), 
+                    datasets: [
+                        {
+                            label: '일일 계획 (EA)',
+                            data: dataPlanDay,
+                            backgroundColor: 'rgba(148, 163, 184, 0.35)',
+                            borderColor: 'rgb(148, 163, 184)',
+                            borderWidth: 1,
+                            yAxisID: 'y-daily',
+                            order: 3
+                        },
+                        {
+                            label: '일일 실적 (EA)',
+                            data: dataActDay,
+                            backgroundColor: 'rgba(16, 185, 129, 0.6)',
+                            borderColor: 'rgb(16, 185, 129)',
+                            borderWidth: 1,
+                            yAxisID: 'y-daily',
+                            order: 4
+                        },
+                        {
+                            label: '계획 누계 (EA)',
+                            data: dataPlanCum,
+                            type: 'line',
+                            borderColor: 'rgb(59, 130, 246)',
+                            backgroundColor: 'transparent',
+                            borderWidth: 3.0,
+                            pointRadius: 0,   
+                            tension: 0.1,
+                            yAxisID: 'y-cumulative',
+                            order: 1
+                        },
+                        {
+                            label: '실적 누계 (EA)',
+                            data: dataActCum,
+                            type: 'line',
+                            borderColor: 'rgb(225, 29, 72)',
+                            backgroundColor: 'transparent',
+                            borderWidth: 3.0,
+                            pointRadius: 0,   
+                            tension: 0.1,
+                            yAxisID: 'y-cumulative',
+                            order: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 10, family: 'Inter' }, color: '#64748b', maxRotation: 45 }
+                        },
+                        'y-daily': {
+                            type: 'linear',
+                            position: 'left',
+                            title: { display: true, text: '일일 수량 (EA)', font: { size: 11, weight: 'bold' }, color: '#64748b' },
+                            grid: { color: '#f1f5f9' },
+                            ticks: { color: '#64748b' },
+                            beginAtZero: true
+                        },
+                        'y-cumulative': {
+                            type: 'linear',
+                            position: 'right',
+                            title: { display: true, text: '누적 합산 (EA)', font: { size: 11, weight: 'bold' }, color: '#3b82f6' },
+                            grid: { display: false },
+                            ticks: { color: '#3b82f6' },
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { boxWidth: 10, font: { size: 11, family: 'Noto Sans KR' }, padding: 12 }
+                        }
+                    }
+                },
+                plugins: [todayVerticalLinePlugin]
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderDashboard();
+        });
+    </script>
+</body>
+</html>
